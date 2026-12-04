@@ -6,11 +6,14 @@ export const organizationService = {
         return await organizationRepo.getRoles()
     },
 
-    async createRole(person: Role) {
-        return await organizationRepo.createRole({
-            firstName: person.firstName.trim(),
-            lastName: person.lastName.trim(),
-            role: person.role.trim()
-        })
+    async createRole(person: Role, token: string) {
+        return await organizationRepo.createRole(
+            {
+                firstName: person.firstName.trim(),
+                lastName: person.lastName.trim(),
+                role: person.role.trim()
+            },
+            token
+        )
     }
 }

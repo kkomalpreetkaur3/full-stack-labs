@@ -2,6 +2,7 @@ import type { SubmitEvent } from 'react'
 import type { Employee } from '../types/Employee'
 import { useFormInput } from '../hooks/useFormInput'
 import { employeeService } from '../services/employeeService'
+import { Show, SignInButton, useAuth } from '@clerk/react'
 
 interface EmployeeFormProps {
     departments: string[]
@@ -9,6 +10,7 @@ interface EmployeeFormProps {
 }
 
 export function EmployeeForm({ departments, onAddEmployee }: EmployeeFormProps) {
+    const { getToken } = useAuth()
     const firstName = useFormInput('')
     const lastName = useFormInput('')
     const department = useFormInput(departments[0] ?? '')
@@ -23,7 +25,13 @@ export function EmployeeForm({ departments, onAddEmployee }: EmployeeFormProps) 
         }
 
         try {
-            const result = await employeeService.createEmployee(employee)
+            const token = await getToken()
+
+            if (!token) {
+                return
+            }
+
+            const result = await employeeService.createEmployee(employee, token)
 
             firstName.validate(() => result.errors.firstName)
             department.validate(() => result.errors.department)
@@ -43,47 +51,61 @@ export function EmployeeForm({ departments, onAddEmployee }: EmployeeFormProps) 
     }
 
     return (
-        <form onSubmit={handleSubmit}>
-            <h2>Add Employee</h2>
+        <>
+            <Show when="signed-in">
+                <form onSubmit={handleSubmit}>
+                    <h2>Add Employee</h2>
 
-            <label htmlFor="firstName">First Name:</label>
-            <input
-                type="text"
-                id="firstName"
-                value={firstName.value}
-                onChange={(event) => firstName.setValue(event.target.value)}
-            />
+                    <label htmlFor="firstName">First Name:</label>
+                    <input
+                        type="text"
+                        id="firstName"
+                        value={firstName.value}
+                        onChange={(event) => firstName.setValue(event.target.value)}
+                    />
 
-            {firstName.messages.map((message, index) => (
-                <p key={index}>{message}</p>
-            ))}
+                    {firstName.messages.map((message, index) => (
+                        <p key={index}>{message}</p>
+                    ))}
 
-            <label htmlFor="lastName">Last Name:</label>
-            <input
-                type="text"
-                id="lastName"
-                value={lastName.value}
-                onChange={(event) => lastName.setValue(event.target.value)}
-            />
+                    <label htmlFor="lastName">Last Name:</label>
+                    <input
+                        type="text"
+                        id="lastName"
+                        value={lastName.value}
+                        onChange={(event) => lastName.setValue(event.target.value)}
+                    />
 
-            <label htmlFor="department">Department:</label>
-            <select
-                id="department"
-                value={department.value}
-                onChange={(event) => department.setValue(event.target.value)}
-            >
-                {departments.map((departmentName) => (
-                    <option key={departmentName} value={departmentName}>
-                        {departmentName}
-                    </option>
-                ))}
-            </select>
+                    <label htmlFor="department">Department:</label>
+                    <select
+                        id="department"
+                        value={department.value}
+                        onChange={(event) => department.setValue(event.target.value)}
+                    >
+                        {departments.map((departmentName) => (
+                            <option key={departmentName} value={departmentName}>
+                                {departmentName}
+                            </option>
+                        ))}
+                    </select>
 
-            {department.messages.map((message, index) => (
-                <p key={index}>{message}</p>
-            ))}
+                    {department.messages.map((message, index) => (
+                        <p key={index}>{message}</p>
+                    ))}
 
-            <button type="submit">Add Employee</button>
-        </form>
+                    <button type="submit">Add Employee</button>
+                </form>
+            </Show>
+
+            <Show when="signed-out">
+                <div>
+                    <h2>Add Employee</h2>
+                    <p>Please log in to add a new employee.</p>
+                    <SignInButton mode="modal">
+                        <button type="button">Log In</button>
+                    </SignInButton>
+                </div>
+            </Show>
+        </>
     )
 }
