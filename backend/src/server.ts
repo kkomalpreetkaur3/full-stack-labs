@@ -1,5 +1,7 @@
+import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import { clerkMiddleware } from '@clerk/express'
 import employeeRoutes from './routes/employeeRoutes'
 import roleRoutes from './routes/roleRoutes'
 
@@ -21,6 +23,8 @@ app.use(
 )
 
 app.use(express.json())
+
+app.use(clerkMiddleware())
 
 app.use('/api/employees', employeeRoutes)
 app.use('/api/roles', roleRoutes)
