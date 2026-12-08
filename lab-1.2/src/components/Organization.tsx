@@ -1,26 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Role } from '../types/Role'
 import { organizationService } from '../services/organizationService'
 import { OrganizationForm } from './OrganizationForm'
 
 export function Organization() {
-    const [roles, setRoles] = useState<Role[]>([])
+    const queryClient = useQueryClient()
 
-    useEffect(() => {
-        async function loadRoles() {
-            try {
-                const data = await organizationService.getRoles()
-                setRoles(data)
-            } catch (error) {
-                console.error('Failed to load organization roles:', error)
-            }
-        }
+    const { data } = useQuery({
+        queryKey: ['organizationRoles'],
+        queryFn: () => organizationService.getRoles()
+    })
 
-        loadRoles()
-    }, [])
+    const roles = data ?? []
 
     function addRole(person: Role) {
-        setRoles(currentRoles => [...currentRoles, person])
+        queryClient.setQueryData<Role[]>(
+            ['organizationRoles'],
+            currentRoles => [...(currentRoles ?? []), person]
+        )
     }
 
     return (

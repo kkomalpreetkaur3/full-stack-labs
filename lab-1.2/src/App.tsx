@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import './App.css'
 
 import { Header } from './components/Header'
@@ -13,25 +13,28 @@ import type { Employee } from './types/Employee'
 import { employeeService } from './services/employeeService'
 
 function App() {
-  const [employees, setEmployees] = useState<Employee[]>([])
-  const [departments, setDepartments] = useState<string[]>([])
+  const queryClient = useQueryClient()
 
-  useEffect(() => {
-    async function loadEmployeeData() {
-      try {
-        const data = await employeeService.getEmployeeData()
-        setEmployees(data.employees)
-        setDepartments(data.departments)
-      } catch (error) {
-        console.error('Failed to load employee data:', error)
-      }
-    }
+  const { data } = useQuery({
+    queryKey: ['employeeData'],
+    queryFn: () => employeeService.getEmployeeData()
+  })
 
-    loadEmployeeData()
-  }, [])
+  const employees = data?.employees ?? []
+  const departments = data?.departments ?? []
 
   function addEmployee(employee: Employee) {
-    setEmployees(currentEmployees => [...currentEmployees, employee])
+    queryClient.setQueryData(
+      ['employeeData'],
+      (currentData: typeof data) => {
+        if (!currentData) return currentData
+
+        return {
+          ...currentData,
+          employees: [...currentData.employees, employee]
+        }
+      }
+    )
   }
 
   return (
